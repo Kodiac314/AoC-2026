@@ -106,3 +106,8 @@ Part 2: Reverse piecewise functions
 - O(steps * groups), 441 ms
 
 ## Day 12
+
+Part 1: Recursive rooms maze
+- DP build up the expansions from base
+- Tracks a 4x4 distance state between walls up/down/left/right
+- O(expansions * rooms * n^2) 839 ms
