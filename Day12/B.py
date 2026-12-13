@@ -120,8 +120,6 @@ def bfs_plus(grid: Grid, dist_map: dict[str, STATE]) -> STATE:
     return ret
 
 
-# dp[expansions][room][start] = [up, dn, lf, rt]
-# dp[expansions][room][start][end] = dist
 dp: list[dict[str, STATE]] = [{}]
 
 for k in rooms.keys():
@@ -134,11 +132,46 @@ for i in range(1, 9):
 
 ans = bfs_plus(rooms['T'], dp[-1])
 
-print(ans[2][3]) # 969026638395306 (0.895 sec)
+print(ans[2][3]) # 969026638395306
 
+def path(grid: Grid, dist_map: dict[str, STATE]) -> list[Pt]:
+    n = len(grid)
+    par = [[(-1, -1) for _ in range(n)] for _ in range(n)]
 
-print("\n===== BASE ROOM =====\n")
-print('\n'.join(map(lambda x: ''.join(x), base_room['T'])))
+    dist = [[[INF] * 4 for _ in range(n)] for _ in range(n)]
+    heap: list[tuple[int, int, int, int, Pt]] = []
+
+    dist[n // 2][0][2] = 0
+    heapq.heappush(heap, (0, n // 2, 0, 2, (n // 2, 0)))
+
+    while heap:
+        curr_dist, r, c, s, p = heapq.heappop(heap)
+        if curr_dist > dist[r][c][s]:
+            continue
+
+        cell_weights = dist_map[grid[r][c]][s]
+        par[r][c] = p
+
+        for next_side in range(4):
+            w = cell_weights[next_side]
+            if w < INF and curr_dist + w < dist[r][c][next_side]:
+                dist[r][c][next_side] = curr_dist + w
+                heapq.heappush(heap, (curr_dist + w, r, c, next_side, p))
+        dr, dc = DIRECTIONS[s]
+        nr, nc, ns = r + dr, c + dc, s ^ 1
+        if 0 <= nr < n and 0 <= nc < n and curr_dist + 1 < dist[nr][nc][ns]:
+            dist[nr][nc][ns] = curr_dist + 1
+            heapq.heappush(heap, (curr_dist + 1, nr, nc, ns, (r, c)))
+
+    r, c = n // 2, n - 1
+    ans = [(r, c)]
+
+    while par[r][c] != (r, c):
+        r, c = par[r][c]
+        ans.append((r, c))
+
+    return ans
+
 
 def to_char(s: STATE) -> char:
     '╋, ━, ┃, ┏, ┓, ┗, ┛, ┣, ┫, ┳, ┻'
@@ -155,11 +188,17 @@ def to_char(s: STATE) -> char:
 
     return [' ', ' ', ' ', '━', ' ', '┏', '┓', '┳', ' ', '┗', '┛', '┻', '┃', '┣', '┫', '╋'][mask]
 
-for i in range(1, 9):
-    sym = {k : to_char(v) for k, v in dp[i-1].items()}
 
-    print(f"===== LEVEL {i} =====\n")
-    for row in rooms['T']:
-        for x in row:
-            print(sym[x], end='')
-        print()
+sym = {k : to_char(v) for k, v in dp[-1].items()}
+
+HIGHLIGHT = '\033[1;93m'
+LOWLIGHT = '\033[90m'
+END = '\033[0m'
+
+on_path = set(path(rooms['T'], dp[-1]))
+
+for r, row in enumerate(rooms['T']):
+    for c, x in enumerate(row):
+        print(HIGHLIGHT if (r, c) in on_path else LOWLIGHT, end='')
+        print(sym[x], end=END)
+    print()
